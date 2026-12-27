@@ -1,0 +1,9 @@
+{
+  "appId": "com.neonstudio.neonshatter",
+  "appName": "تحطيم النيون 3D",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

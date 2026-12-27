@@ -1,0 +1,16 @@
+{
+  "name": "neon-shatter-3d",
+  "version": "1.0.0",
+  "description": "NEON SHATTER 3D - Endless Runner for GitHub Pages & Google Play Store",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}
