@@ -246,9 +246,10 @@ jobs:
       - name: Build Release App Bundle (AAB for Stores)
         working-directory: android
         run: ./gradlew bundleRelease
-
+      - name: Verify minSdkVersion and copy Release AAB
+        run: echo "=== minSdkVersion in merged Release manifests ===" && (grep -rn "minSdkVersion" android/app/build/intermediates/merged_manifest android/app/build/intermediates/merged_manifests android/app/build/intermediates/processReleaseMainManifest android/app/build/intermediates/packaged_manifests 2>/dev/null || echo "No minSdkVersion found") && cp android/app/build/outputs/bundle/release/app-release.aab android/app/build/outputs/bundle/release/neon-shatter-3d-minsdk24.aab && ls -la android/app/build/outputs/bundle/release/
       - name: Upload AAB artifact (Google Play)
         uses: actions/upload-artifact@v4
         with:
-          name: neon-shatter-3d-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          name: neon-shatter-3d-minsdk24-aab
+          path: android/app/build/outputs/bundle/release/neon-shatter-3d-minsdk24.aab
