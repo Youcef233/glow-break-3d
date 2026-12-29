@@ -164,6 +164,32 @@ jobs:
           open(main_p, 'w', encoding='utf-8').write(java)
           print("AdMob + Billing bridges configured!")
           PY
+      - name: Apply Game Launcher Icons
+        run: |
+          pip install --quiet pillow || true
+          python3 - << 'PY'
+          import os, shutil
+          from PIL import Image
+          res_dir = 'android/app/src/main/res'
+          anydpi = os.path.join(res_dir, 'mipmap-anydpi-v26')
+          if os.path.exists(anydpi):
+              shutil.rmtree(anydpi)
+          img = Image.open('icon-512.png').convert('RGBA')
+          sizes = {
+              'mipmap-mdpi': 48,
+              'mipmap-hdpi': 72,
+              'mipmap-xhdpi': 96,
+              'mipmap-xxhdpi': 144,
+              'mipmap-xxxhdpi': 192
+          }
+          for folder, sz in sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              resized = img.resize((sz, sz), Image.LANCZOS)
+              for name in ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']:
+                  resized.save(os.path.join(d, name), 'PNG')
+          print("Launcher icons updated!")
+          PY
 
       - name: Build Debug APK
         working-directory: android
