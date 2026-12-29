@@ -10,6 +10,24 @@ if [ ! -d "android" ]; then
   echo "[2/4] إضافة منصة Android..."
   npx cap add android
 fi
+echo "[2.5/4] ضبط minSdkVersion = 24 تلقائياً..."
+node -e "
+const fs = require('fs');
+const rules = [
+  ['android/variables.gradle', /(minSdkVersion\s*=\s*)(\d+)/g],
+  ['android/app/build.gradle', /(minSdk(?:Version)?\s*=?\s*)(\d+)/g],
+  ['android/app/src/main/AndroidManifest.xml', /(android:minSdkVersion\s*=\s*[\"'])(\d+)/g]
+];
+for (const [p, re] of rules) {
+  if (!fs.existsSync(p)) continue;
+  const orig = fs.readFileSync(p, 'utf8');
+  const next = orig.replace(re, (_, pre, v) => pre + Math.max(parseInt(v, 10), 24));
+  if (next !== orig) {
+    fs.writeFileSync(p, next, 'utf8');
+    console.log('Updated minSdkVersion in ' + p);
+  }
+}
+"
 echo "[3/4] مزامنة ملفات اللعبة مع Android..."
 npx cap sync android
 if [ -f "android/gradlew" ]; then
