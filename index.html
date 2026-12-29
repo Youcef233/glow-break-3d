@@ -1739,7 +1739,8 @@
 
       function renderShop() {
         shopOrbs.textContent = save.orbs.toLocaleString('en-US');
-
+        shopEmeralds.textContent = save.emeralds.toLocaleString('en-US');
+        
         // Skills list
         shopSkillsList.innerHTML = '';
         SKILLS.forEach(sk => {
@@ -1748,7 +1749,7 @@
           const cost = isMax ? 0 : sk.costs[lvl - 1];
 
           const row = document.createElement('div');
-          row.className = 'shop-item' + (skin.premium ? ' premium' : '');
+          row.className = 'shop-item';
           const dots = Array.from({ length: sk.max }, (_, idx) => `<span class="lvl-dot ${idx < lvl ? 'on' : ''}"></span>`).join('');
           row.innerHTML = `
             <div class="shop-item-info">
