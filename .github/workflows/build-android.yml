@@ -31,6 +31,48 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
+      - name: Ensure minSdkVersion >= 24 (Google Play automatic protection)
+        run: |
+          python3 - << 'PY'
+          import os, re
+
+          def bump_min_sdk(path, patterns):
+              if not os.path.exists(path):
+                  print(f"Skipping missing file: {path}")
+                  return
+              text = open(path, encoding='utf-8').read()
+              new_text = text
+              for pat, repl_fn in patterns:
+                  new_text = re.sub(pat, repl_fn, new_text)
+              if new_text != text:
+                  open(path, 'w', encoding='utf-8').write(new_text)
+                  print(f"Updated minSdkVersion in {path}")
+              else:
+                  print(f"No minSdkVersion < 24 found in {path}")
+
+          vars_p = 'android/variables.gradle'
+          bump_min_sdk(vars_p, [
+              (r'(minSdkVersion\s*=\s*)(\d+)', lambda m: f"{m.group(1)}{max(int(m.group(2)), 24)}")
+          ])
+
+          gradle_p = 'android/app/build.gradle'
+          bump_min_sdk(gradle_p, [
+              (r'(minSdk(?:Version)?\s*=?\s*)(\d+)', lambda m: f"{m.group(1)}{max(int(m.group(2)), 24)}")
+          ])
+
+          manifest_p = 'android/app/src/main/AndroidManifest.xml'
+          bump_min_sdk(manifest_p, [
+              (r'(android:minSdkVersion\s*=\s*["\'])(\d+)(["\'])', lambda m: f"{m.group(1)}{max(int(m.group(2)), 24)}{m.group(3)}")
+          ])
+
+          for p in (vars_p, gradle_p):
+              if os.path.exists(p):
+                  print(f"--- {p} ---")
+                  for line in open(p, encoding='utf-8'):
+                      if any(k in line for k in ('minSdkVersion', 'minSdk', 'compileSdkVersion', 'compileSdk', 'targetSdkVersion', 'targetSdk', 'versionCode', 'versionName')):
+                          print(line.rstrip())
+          PY
+
       - name: Configure AdMob & Billing SDKs
         run: |
           python3 - << 'PY'
