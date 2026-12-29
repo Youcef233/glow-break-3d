@@ -23,13 +23,147 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies & add Android platform
+      - name: Prepare web assets & add Android platform
         run: |
           mkdir -p www
           cp index.html manifest.json sw.js icon-192.png icon-512.png www/
           npm install
           npx cap add android || true
           npx cap sync android
+
+      - name: Configure AdMob & Billing SDKs
+        run: |
+          python3 - << 'PY'
+          import os, re
+          # 1. Inject AdMob APPLICATION_ID into AndroidManifest.xml
+          manifest_p = 'android/app/src/main/AndroidManifest.xml'
+          m = open(manifest_p, encoding='utf-8').read()
+          meta = '\n        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-4193480382432012~1224850973" />\n'
+          if 'com.google.android.gms.ads.APPLICATION_ID' not in m:
+              m = m.replace('</application>', meta + '    </application>', 1)
+          open(manifest_p, 'w', encoding='utf-8').write(m)
+
+          # 2. Add AdMob & Billing dependencies to android/app/build.gradle
+          gradle_p = 'android/app/build.gradle'
+          g = open(gradle_p, encoding='utf-8').read()
+          deps = '\n    implementation "com.google.android.gms:play-services-ads:23.0.0"\n    implementation "com.android.billingclient:billing:7.0.0"\n'
+          if 'play-services-ads' not in g:
+              g = g.replace('dependencies {', 'dependencies {' + deps, 1)
+          open(gradle_p, 'w', encoding='utf-8').write(g)
+
+          # 3. Write MainActivity.java with AdMob Rewarded & Google Play Billing JS bridges
+          main_p = 'android/app/src/main/java/com/neonstudio/neonshatter/MainActivity.java'
+          os.makedirs(os.path.dirname(main_p), exist_ok=True)
+          java = r"""package com.neonstudio.neonshatter;
+
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import androidx.annotation.NonNull;
+          import com.getcapacitor.BridgeActivity;
+          import com.google.android.gms.ads.AdRequest;
+          import com.google.android.gms.ads.LoadAdError;
+          import com.google.android.gms.ads.MobileAds;
+          import com.google.android.gms.ads.rewarded.RewardedAd;
+          import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+          import com.android.billingclient.api.*;
+          import java.util.Collections;
+          import java.util.List;
+
+          public class MainActivity extends BridgeActivity implements PurchasesUpdatedListener {
+              private static final String REWARDED_AD_UNIT = "ca-app-pub-4193480382432012/5758992350";
+              private RewardedAd rewardedAd;
+              private BillingClient billingClient;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  MobileAds.initialize(this, status -> loadRewardedAd());
+
+                  billingClient = BillingClient.newBuilder(this)
+                      .setListener(this)
+                      .enablePendingPurchases()
+                      .build();
+                  billingClient.startConnection(new BillingClientStateListener() {
+                      @Override public void onBillingSetupFinished(@NonNull BillingResult r) {}
+                      @Override public void onBillingServiceDisconnected() {}
+                  });
+
+                  WebView webView = getBridge().getWebView();
+                  webView.addJavascriptInterface(new AdsBridge(), "AndroidAds");
+                  webView.addJavascriptInterface(new BillingJsBridge(), "AndroidBilling");
+              }
+
+              private void loadRewardedAd() {
+                  AdRequest req = new AdRequest.Builder().build();
+                  RewardedAd.load(this, REWARDED_AD_UNIT, req, new RewardedAdLoadCallback() {
+                      @Override public void onAdLoaded(@NonNull RewardedAd ad) { rewardedAd = ad; }
+                      @Override public void onAdFailedToLoad(@NonNull LoadAdError err) { rewardedAd = null; }
+                  });
+              }
+
+              public class AdsBridge {
+                  @JavascriptInterface
+                  public void showRewarded() {
+                      runOnUiThread(() -> {
+                          if (rewardedAd != null) {
+                              rewardedAd.show(MainActivity.this, rewardItem -> {
+                                  getBridge().getWebView().evaluateJavascript(
+                                      "window.onRewardedAdComplete && window.onRewardedAdComplete();", null
+                                  );
+                              });
+                              rewardedAd = null;
+                              loadRewardedAd();
+                          } else {
+                              loadRewardedAd();
+                          }
+                      });
+                  }
+              }
+
+              public class BillingJsBridge {
+                  @JavascriptInterface
+                  public void purchase(String sku) {
+                      List<QueryProductDetailsParams.Product> list = Collections.singletonList(
+                          QueryProductDetailsParams.Product.newBuilder()
+                              .setProductId(sku)
+                              .setProductType(BillingClient.ProductType.INAPP)
+                              .build()
+                      );
+                      QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder().setProductList(list).build();
+                      billingClient.queryProductDetailsAsync(params, (res, details) -> {
+                          if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && !details.isEmpty()) {
+                              BillingFlowParams flow = BillingFlowParams.newBuilder()
+                                  .setProductDetailsParamsList(Collections.singletonList(
+                                      BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details.get(0)).build()
+                                  )).build();
+                              runOnUiThread(() -> billingClient.launchBillingFlow(MainActivity.this, flow));
+                          }
+                      });
+                  }
+              }
+
+              @Override
+              public void onPurchasesUpdated(@NonNull BillingResult result, List<Purchase> purchases) {
+                  if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && purchases != null) {
+                      for (Purchase p : purchases) {
+                          ConsumeParams cp = ConsumeParams.newBuilder().setPurchaseToken(p.getPurchaseToken()).build();
+                          billingClient.consumeAsync(cp, (r, token) -> {
+                              if (r.getResponseCode() == BillingClient.BillingResponseCode.OK && !p.getProducts().isEmpty()) {
+                                  String sku = p.getProducts().get(0);
+                                  runOnUiThread(() -> getBridge().getWebView().evaluateJavascript(
+                                      "window.onBillingSuccess && window.onBillingSuccess('" + sku + "');", null
+                                  ));
+                              }
+                          });
+                      }
+                  }
+              }
+          }
+          """
+          open(main_p, 'w', encoding='utf-8').write(java)
+          print("AdMob + Billing bridges configured!")
+          PY
 
       - name: Build Debug APK
         working-directory: android
@@ -40,9 +174,11 @@ jobs:
         with:
           name: neon-shatter-3d-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Build Release App Bundle (AAB for Stores)
         working-directory: android
         run: ./gradlew bundleRelease
+
       - name: Upload AAB artifact (Google Play)
         uses: actions/upload-artifact@v4
         with:
