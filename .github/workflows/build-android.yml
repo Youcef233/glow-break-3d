@@ -40,3 +40,11 @@ jobs:
         with:
           name: neon-shatter-3d-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build Release App Bundle (AAB for Stores)
+        working-directory: android
+        run: ./gradlew bundleRelease
+      - name: Upload AAB artifact (Google Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-shatter-3d-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
