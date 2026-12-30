@@ -253,3 +253,39 @@ jobs:
         with:
           name: neon-shatter-3d-minsdk24-aab
           path: android/app/build/outputs/bundle/release/neon-shatter-3d-minsdk24.aab
+      - name: Sign Release AAB (optional)
+        id: sign_aab
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "::warning::Signing secrets not configured (UPLOAD_KEYSTORE_BASE64 is empty). Skipping AAB signing."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$UPLOAD_KEYSTORE_PASSWORD" ] || [ -z "$UPLOAD_KEY_ALIAS" ] || [ -z "$UPLOAD_KEY_PASSWORD" ]; then
+            echo "::warning::One or more signing secrets (UPLOAD_KEYSTORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD) are missing. Skipping AAB signing."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          AAB_IN="android/app/build/outputs/bundle/release/neon-shatter-3d-minsdk24.aab"
+          AAB_OUT="android/app/build/outputs/bundle/release/neon-shatter-3d-signed.aab"
+          KEYSTORE="upload-keystore.jks"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          echo "$UPLOAD_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$KEYSTORE"
+          cp "$AAB_IN" "$AAB_OUT"
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$KEYSTORE" -storepass:env UPLOAD_KEYSTORE_PASSWORD -keypass:env UPLOAD_KEY_PASSWORD "$AAB_OUT" "$UPLOAD_KEY_ALIAS"
+          jarsigner -verify -verbose -certs "$AAB_OUT"
+          rm -f "$KEYSTORE"
+          ls -la "$AAB_OUT"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Signed AAB artifact (Google Play)
+        if: steps.sign_aab.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-shatter-3d-signed-aab
+          path: android/app/build/outputs/bundle/release/neon-shatter-3d-signed.aab
