@@ -982,6 +982,7 @@
       <div id="newRecordBadge">🏆 رقم قياسي جديد!</div>
       <h2 class="game-title" style="font-size:1.95rem;">انتهت المحاولة</h2>
       <p class="game-subtitle" id="goSubtitle">طوّر مهاراتك في المتجر أو أعد المحاولة لتصل إلى خط النهاية!</p>
+      <div id="goLivesBadge" style="margin:8px auto 12px;padding:6px 14px;border-radius:999px;background:rgba(255,82,82,0.16);border:1px solid rgba(255,82,82,0.45);color:#ffd7d7;font-weight:700;font-size:0.95rem;display:inline-block;"></div>
 
       <div class="stats-grid">
         <div class="stat-tile">
@@ -1009,9 +1010,10 @@
           <div class="val gold" id="goTotalOrbs">0</div>
         </div>
       </div>
-      <button id="goRewardAdBtn" class="btn secondary" style="width:100%;margin-bottom:10px;background:linear-gradient(135deg,#00c853,#00e676);color:#06210f;font-weight:800;">🎬 شاهد إعلانًا (+50 كرة و +1 زمرد)</button>
+      <button id="goRewardAdBtn" class="btn secondary" style="width:100%;margin-bottom:10px;display:none;background:linear-gradient(135deg,#00c853,#00e676);color:#06210f;font-weight:800;">🎬 شاهد إعلانًا للحصول على حياة (+1)</button>
       
       <button id="retryBtn" class="btn-primary" type="button">أعد المرحلة ↻</button>
+      <button id="goRestartFrom1Btn" class="btn-primary" type="button" style="display:none;background:linear-gradient(135deg,#ff5252,#ff1744);">العودة للمرحلة 1 (5 حيوات جديدة)</button>
       <div class="btn-row">
         <button id="goShopBtn" class="btn-secondary gold-outline" type="button">🛒 المتجر والمهارات</button>
         <button id="goMenuBtn" class="btn-secondary" type="button">القائمة الرئيسية</button>
@@ -1160,7 +1162,8 @@
         { id: 'supernova_emperor', name: 'إمبراطور السوبرنوفا', desc: 'تاج ذهبي عائم + أجنحة نارية + هالة مجرة مزدوجة!', cost: 1000, currency: 'emeralds', color: 0xff6d00, css: '#ff9100', ring: 0xffd740, model: 'emperor', premium: true }
       ];
 
-      const TOTAL_STAGES = 10;
+      const TOTAL_STAGES = 25;
+      const MAX_LIVES = 5;
 
       // ===== Persistence =====
       const SAVE_KEY = 'neon_shatter_3d_save_v2';
@@ -1169,6 +1172,7 @@
         bestDist: 0,
         orbs: 0,
         emeralds: 0,
+        lives: 5,
         muted: false,
         unlockedStage: 1,
         clearedStages: [],
@@ -1188,6 +1192,7 @@
               bestDist: Number(p.bestDist) || 0,
               orbs: Number(p.orbs) || 0,
               emeralds: Number(p.emeralds) || 0,
+              lives: (typeof p.lives === 'number' && !Number.isNaN(p.lives)) ? Math.min(MAX_LIVES, Math.max(0, Math.floor(p.lives))) : MAX_LIVES,
               muted: Boolean(p.muted),
               unlockedStage: Math.min(TOTAL_STAGES, Math.max(1, Number(p.unlockedStage) || 1)),
               clearedStages: Array.isArray(p.clearedStages) ? p.clearedStages : [],
@@ -1350,7 +1355,22 @@
         { num: 7, title: 'مصيدة الأشواك', biome: 2, len: 305, base: 38, max: 56, trap: 0.47, reward: 260, isTutorial: false, isHard: true, hint: '🔺 صفوف أشواك مزدوجة — حافظ على تركيزك!' },
         { num: 8, title: 'رقصة الحواجز', biome: 1, len: 325, base: 41, max: 60, trap: 0.52, reward: 310, isTutorial: false, isHard: true, hint: '💜 الحواجز المتحركة أسرع — استعمل الحمّى الذهبية!' },
         { num: 9, title: 'هاوية الصاعقة', biome: 3, len: 345, base: 44, max: 64, trap: 0.56, reward: 370, isTutorial: false, isHard: true, hint: '⚡ قبل النهاية بخطوة! الدرع ينقذك من أي غلطة!' },
-        { num: 10, title: 'عرش البطولة النهائي', biome: 3, len: 380, base: 46, max: 68, trap: 0.60, reward: 500, isTutorial: false, isHard: true, hint: '👑 المرحلة الأخيرة! الجائزة الكبرى +1,000 كرة وكرة التاج بانتظارك!' }
+        { num: 10, title: 'عرش البطولة النهائي', biome: 3, len: 380, base: 46, max: 68, trap: 0.60, reward: 500, isTutorial: false, isHard: true, hint: '🔥 انهيت التحدي الأول — 15 مرحلة إضافية بانتظارك!' },
+        { num: 11, title: 'بوابة العمالقة', biome: 0, len: 400, base: 47, max: 70, trap: 0.61, reward: 560, isTutorial: false, isHard: true, hint: '⚡ التحدي الحقيقي يبدأ الآن — استمر!' },
+        { num: 12, title: 'دوامة الكريستال', biome: 1, len: 420, base: 48, max: 72, trap: 0.62, reward: 620, isTutorial: false, isHard: true, hint: '💎 إيقاع أسرع وأفخاخ متتابعة!' },
+        { num: 13, title: 'وادي الشظايا', biome: 2, len: 440, base: 49, max: 74, trap: 0.63, reward: 690, isTutorial: false, isHard: true, hint: '🔺 احذر من الأشواك المتتالية!' },
+        { num: 14, title: 'جسر الصواعق', biome: 3, len: 460, base: 50, max: 75, trap: 0.64, reward: 760, isTutorial: false, isHard: true, hint: '⚡ قفزات دقيقة تنقذ محاولتك!' },
+        { num: 15, title: 'بركان النيون', biome: 0, len: 480, base: 51, max: 77, trap: 0.65, reward: 840, isTutorial: false, isHard: true, hint: '🔥 نصف الطريق نحو القمة الأسطورية!' },
+        { num: 16, title: 'متاهة الأطياف', biome: 1, len: 500, base: 52, max: 79, trap: 0.66, reward: 920, isTutorial: false, isHard: true, hint: '💜 الحواجز أسرع من أي وقت مضى!' },
+        { num: 17, title: 'عاصفة الحديد', biome: 2, len: 520, base: 53, max: 80, trap: 0.67, reward: 1010, isTutorial: false, isHard: true, hint: '⚔️ استخدم الدرع في اللحظة الحاسمة!' },
+        { num: 18, title: 'هاوية اللهب', biome: 3, len: 540, base: 54, max: 82, trap: 0.68, reward: 1100, isTutorial: false, isHard: true, hint: '🔥 سرعة نارية — حافظ على الكومبو!' },
+        { num: 19, title: 'ممر الرعد', biome: 0, len: 560, base: 55, max: 84, trap: 0.69, reward: 1200, isTutorial: false, isHard: true, hint: '⚡ 6 مراحل فقط تفصلك عن المجد!' },
+        { num: 20, title: 'قلعة المرايا', biome: 1, len: 580, base: 56, max: 86, trap: 0.70, reward: 1300, isTutorial: false, isHard: true, hint: '💎 محطة العشرين — إثبات المهارة!' },
+        { num: 21, title: 'سراب الظلام', biome: 2, len: 600, base: 57, max: 87, trap: 0.71, reward: 1420, isTutorial: false, isHard: true, hint: '🌑 لا ترمش — المسار مليء بالتحديات!' },
+        { num: 22, title: 'شفق الأساطير', biome: 3, len: 620, base: 58, max: 89, trap: 0.72, reward: 1550, isTutorial: false, isHard: true, hint: '🔥 تركيز فائق للوصول إلى خط النهاية!' },
+        { num: 23, title: 'فجوة الزمن', biome: 0, len: 640, base: 59, max: 91, trap: 0.73, reward: 1690, isTutorial: false, isHard: true, hint: '⏳ خطوتان فقط قبل العرش الأخير!' },
+        { num: 24, title: 'بوابة المجد', biome: 1, len: 660, base: 60, max: 92, trap: 0.74, reward: 1840, isTutorial: false, isHard: true, hint: '⚔️ الاختبار الأخير قبل عرش الأساطير!' },
+        { num: 25, title: 'عرش الأساطير النهائي', biome: 3, len: 680, base: 61, max: 94, trap: 0.75, reward: 2000, isTutorial: false, isHard: true, hint: '👑 النهاية الكبرى — اصنع أسطورتك الآن!' }
       ];
 
       function getStageConfig(stageNum) {
@@ -1879,7 +1899,20 @@
         renderShop();
         refreshMenuStats();
       };
+let pendingAdReward = 'orbs';
 window.onRewardedAdComplete = function() {
+if (pendingAdReward === 'life') {
+save.lives = 1;
+persist();
+if (typeof ensureAudio === 'function') ensureAudio();
+if (typeof sfxVictory === 'function') sfxVictory();
+if (typeof haptic === 'function') haptic([30, 30, 60]);
+if (typeof showCallout === 'function') showCallout('❤️ +1 حياة! استكمل المرحلة', '#69f0ae');
+if (typeof refreshMenuStats === 'function') refreshMenuStats();
+pendingAdReward = 'orbs';
+startGame();
+return;
+}
 save.orbs += 50;
 save.emeralds += 1;
 persist();
@@ -1893,7 +1926,8 @@ const goTotal = document.getElementById('goTotalOrbs');
 if (goTotal) goTotal.textContent = save.orbs;
 };
 
-function requestRewardedAd() {
+function requestRewardedAd(rewardType = 'orbs') {
+pendingAdReward = rewardType;
 if (window.AndroidAds && typeof window.AndroidAds.showRewarded === 'function') {
 window.AndroidAds.showRewarded();
 } else if (typeof showCallout === 'function') {
@@ -1902,9 +1936,9 @@ showCallout('الإعلان متاح داخل تطبيق أندرويد فقط',
 }
 
 const shopRewardAdBtn = document.getElementById('shopRewardAdBtn');
-if (shopRewardAdBtn) shopRewardAdBtn.addEventListener('click', requestRewardedAd);
+if (shopRewardAdBtn) shopRewardAdBtn.addEventListener('click', () => requestRewardedAd('orbs'));
 const goRewardAdBtn = document.getElementById('goRewardAdBtn');
-if (goRewardAdBtn) goRewardAdBtn.addEventListener('click', requestRewardedAd);
+if (goRewardAdBtn) goRewardAdBtn.addEventListener('click', () => requestRewardedAd('life'));
       let pendingPack = null;
       function openIapConfirm(pk) {
         pendingPack = pk;
@@ -2445,6 +2479,7 @@ if (goRewardAdBtn) goRewardAdBtn.addEventListener('click', requestRewardedAd);
         const isRecord = finalScore > save.bestScore;
         if (isRecord) save.bestScore = finalScore;
         if (finalDist > save.bestDist) save.bestDist = finalDist;
+        save.lives = Math.max(0, save.lives - 1);
         persist();
         refreshMenuStats();
 
@@ -2455,6 +2490,23 @@ if (goRewardAdBtn) goRewardAdBtn.addEventListener('click', requestRewardedAd);
         goRunOrbs.textContent = `+${earnedOrbs}`;
         goTotalOrbs.textContent = save.orbs.toLocaleString('en-US');
         newRecordBadge.classList.toggle('show', isRecord);
+        const goLivesBadge = document.getElementById('goLivesBadge');
+        if (goLivesBadge) goLivesBadge.textContent = 'الحيوات: ' + '❤️'.repeat(save.lives) + '🖤'.repeat(MAX_LIVES - save.lives);
+        const goSubEl = document.getElementById('goSubtitle');
+        const goAdEl = document.getElementById('goRewardAdBtn');
+        const goRestart1El = document.getElementById('goRestartFrom1Btn');
+        if (save.lives > 0) {
+          retryBtn.style.display = '';
+          retryBtn.textContent = `أعد المرحلة ${selectedStage} ↻`;
+          if (goAdEl) goAdEl.style.display = 'none';
+          if (goRestart1El) goRestart1El.style.display = 'none';
+          if (goSubEl) goSubEl.textContent = 'طوّر مهاراتك في المتجر أو أعد المحاولة لتصل إلى خط النهاية!';
+        } else {
+          retryBtn.style.display = 'none';
+          if (goAdEl) goAdEl.style.display = 'block';
+          if (goRestart1El) goRestart1El.style.display = '';
+          if (goSubEl) goSubEl.textContent = 'خسرت 5 مرات! شاهد إعلانًا للحصول على حياة إضافية أو ابدأ من المرحلة 1.';
+        }
 
         gameOverTimeout = setTimeout(() => {
           hud.style.display = 'none';
@@ -2552,7 +2604,9 @@ if (goRewardAdBtn) goRewardAdBtn.addEventListener('click', requestRewardedAd);
       startBtn.addEventListener('click', startGame);
       openShopBtn.addEventListener('click', () => openShop('start'));
       closeShopBtn.addEventListener('click', closeShop);
-      retryBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', () => { if (save.lives <= 0) return; startGame(); });
+      const goRestartFrom1Btn = document.getElementById('goRestartFrom1Btn');
+      if (goRestartFrom1Btn) goRestartFrom1Btn.addEventListener('click', () => { save.lives = MAX_LIVES; selectedStage = 1; persist(); startGame(); });
       pauseBtn.addEventListener('click', togglePause);
       resumeBtn.addEventListener('click', togglePause);
       pauseRestartBtn.addEventListener('click', startGame);
