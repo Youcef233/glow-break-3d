@@ -1,6 +1,6 @@
 {
-  "appId": "com.neonstudio.neonshatter",
-  "appName": "تحطيم النيون 3D",
+  "appId": "com.youcef233.glowbreak3d",
+  "appName": "Glow Break 3D",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
